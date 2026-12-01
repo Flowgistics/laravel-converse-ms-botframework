@@ -69,7 +69,7 @@ Converse::bot('support', SupportBot::class)->connection('teams');
 
 ### Creating the bot in Microsoft Teams
 
-1. Create a single tenant bot in the [Teams Developer Portal](https://dev.teams.microsoft.com/bots), or create an [Azure Bot](https://portal.azure.com/#create/Microsoft.AzureBot) resource.
+1. Create a single tenant bot in the [Teams Developer Portal](https://dev.teams.microsoft.com/tools/bots) under **Tools** > **Bot management**, or create an [Azure Bot](https://portal.azure.com/#create/Microsoft.AzureBot) resource.
 2. Copy the Microsoft App ID, create a client secret and copy the Directory (tenant) ID of the app registration.
 3. Run the setup command. It validates the credentials against Microsoft and writes them to your `.env` file:
 

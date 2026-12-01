@@ -61,7 +61,7 @@ trait ConfiguresBotframeworkApp
     {
         callout('Create your Microsoft Teams bot', [
             Element::numberedList([
-                'Open the '.Element::link('https://dev.teams.microsoft.com/bots', 'Teams Developer Portal').' or create an '.Element::link('https://portal.azure.com/#create/Microsoft.AzureBot', 'Azure Bot'),
+                'Open Tools > Bot management in the '.Element::link('https://dev.teams.microsoft.com/tools/bots', 'Teams Developer Portal').' or create an '.Element::link('https://portal.azure.com/#create/Microsoft.AzureBot', 'Azure Bot'),
                 'Create a single tenant bot and copy its Microsoft App ID',
                 'Create a client secret for the app registration',
                 'Copy the Directory (tenant) ID of the app registration',
