@@ -1,0 +1,55 @@
+{
+    "type": "message",
+    "id": "1764583200000",
+    "timestamp": "2026-12-01T10:00:00.123Z",
+    "serviceUrl": "https://smba.trafficmanager.net/emea/11111111-1111-1111-1111-111111111111/",
+    "channelId": "msteams",
+    "from": {
+        "id": "29:1AdaLovelaceUserId",
+        "name": "Ada Lovelace",
+        "aadObjectId": "aaaaaaaa-0000-0000-0000-000000000001"
+    },
+    "conversation": {
+        "isGroup": true,
+        "conversationType": "channel",
+        "tenantId": "11111111-1111-1111-1111-111111111111",
+        "id": "19:general@thread.tacv2;messageid=1764583200000"
+    },
+    "recipient": {
+        "id": "28:00000000-0000-0000-0000-00000000b07f",
+        "name": "Converse Bot"
+    },
+    "textFormat": "plain",
+    "text": "<at>Converse Bot</at> what is the status of <at>Grace Hopper</at>?\n",
+    "entities": [
+        {
+            "type": "mention",
+            "text": "<at>Converse Bot</at>",
+            "mentioned": {
+                "id": "28:00000000-0000-0000-0000-00000000b07f",
+                "name": "Converse Bot"
+            }
+        },
+        {
+            "type": "mention",
+            "text": "<at>Grace Hopper</at>",
+            "mentioned": {
+                "id": "29:1GraceHopperUserId",
+                "name": "Grace Hopper"
+            }
+        }
+    ],
+    "channelData": {
+        "teamsChannelId": "19:general@thread.tacv2",
+        "teamsTeamId": "19:team@thread.tacv2",
+        "channel": {
+            "id": "19:general@thread.tacv2"
+        },
+        "team": {
+            "id": "19:team@thread.tacv2"
+        },
+        "tenant": {
+            "id": "11111111-1111-1111-1111-111111111111"
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "type": "message",
+    "id": "1764583200000",
+    "timestamp": "2026-12-01T10:00:00.123Z",
+    "serviceUrl": "https://smba.trafficmanager.net/emea/11111111-1111-1111-1111-111111111111/",
+    "channelId": "msteams",
+    "from": {
+        "id": "29:1AdaLovelaceUserId",
+        "name": "Ada Lovelace"
+    },
+    "conversation": {
+        "isGroup": true,
+        "conversationType": "groupChat",
+        "tenantId": "11111111-1111-1111-1111-111111111111",
+        "id": "19:meeting-room@thread.v2"
+    },
+    "recipient": {
+        "id": "28:00000000-0000-0000-0000-00000000b07f",
+        "name": "Converse Bot"
+    },
+    "text": "Morning all",
+    "channelData": {
+        "tenant": {
+            "id": "11111111-1111-1111-1111-111111111111"
+        }
+    }
+}

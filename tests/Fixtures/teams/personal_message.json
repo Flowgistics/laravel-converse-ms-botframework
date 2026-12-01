@@ -1,0 +1,39 @@
+{
+    "type": "message",
+    "id": "1764583200000",
+    "timestamp": "2026-12-01T10:00:00.123Z",
+    "localTimestamp": "2026-12-01T11:00:00.123+01:00",
+    "serviceUrl": "https://smba.trafficmanager.net/emea/11111111-1111-1111-1111-111111111111/",
+    "channelId": "msteams",
+    "from": {
+        "id": "29:1AdaLovelaceUserId",
+        "name": "Ada Lovelace",
+        "aadObjectId": "aaaaaaaa-0000-0000-0000-000000000001"
+    },
+    "conversation": {
+        "conversationType": "personal",
+        "tenantId": "11111111-1111-1111-1111-111111111111",
+        "id": "a:1PersonalConversationId"
+    },
+    "recipient": {
+        "id": "28:00000000-0000-0000-0000-00000000b07f",
+        "name": "Converse Bot"
+    },
+    "textFormat": "plain",
+    "locale": "en-US",
+    "text": "Hello there",
+    "entities": [
+        {
+            "locale": "en-US",
+            "country": "US",
+            "platform": "Web",
+            "timezone": "Europe/Amsterdam",
+            "type": "clientInfo"
+        }
+    ],
+    "channelData": {
+        "tenant": {
+            "id": "11111111-1111-1111-1111-111111111111"
+        }
+    }
+}

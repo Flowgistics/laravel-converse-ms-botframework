@@ -1,0 +1,108 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "flowgistics/converse-ms-botframework",
+    "description": "Microsoft Teams (Bot Framework) driver for Laravel Converse.",
+    "keywords": [
+        "laravel",
+        "converse",
+        "bot",
+        "botframework",
+        "microsoft-teams",
+        "teams",
+        "flowgistics"
+    ],
+    "homepage": "https://github.com/flowgistics/converse-ms-botframework",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Flowgistics",
+            "email": "support@flowgistics.nl",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "illuminate/http": "^13.38.0",
+        "illuminate/support": "^13.38.0",
+        "laravel/converse": "^1.0.2"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.15.0",
+        "laravel/pint": "^1.32.3",
+        "orchestra/testbench": "^11.3.0",
+        "pestphp/pest": "^5.3.7",
+        "pestphp/pest-plugin-laravel": "^5.0.1",
+        "pestphp/pest-plugin-type-coverage": "^5.1.1",
+        "phpstan/extension-installer": "^1.4.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flowgistics\\ConverseMsBotframework\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Flowgistics\\ConverseMsBotframework\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/",
+            "Workbench\\Database\\Factories\\": "workbench/database/factories/",
+            "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "@clear",
+            "@prepare"
+        ],
+        "prepare": [
+            "@php vendor/bin/testbench package:discover --ansi"
+        ],
+        "build": [
+            "@php vendor/bin/testbench workbench:build --ansi"
+        ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@build",
+            "@php vendor/bin/testbench serve --ansi"
+        ],
+        "lint": [
+            "vendor/bin/pint --parallel"
+        ],
+        "lint:check": [
+            "vendor/bin/pint --parallel --test"
+        ],
+        "analyse": [
+            "vendor/bin/phpstan analyse"
+        ],
+        "test:types": [
+            "vendor/bin/pest --type-coverage --min=100"
+        ],
+        "test:unit": [
+            "vendor/bin/pest --parallel"
+        ],
+        "test": [
+            "@analyse",
+            "@lint:check",
+            "@test:types",
+            "@test:unit"
+        ],
+        "clear": [
+            "@php vendor/bin/testbench package:purge-skeleton --ansi"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flowgistics\\ConverseMsBotframework\\BotframeworkServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

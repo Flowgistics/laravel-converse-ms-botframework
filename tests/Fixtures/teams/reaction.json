@@ -1,0 +1,39 @@
+{
+    "type": "messageReaction",
+    "id": "f:reaction-activity",
+    "timestamp": "2026-12-01T10:07:00.000Z",
+    "serviceUrl": "https://smba.trafficmanager.net/emea/11111111-1111-1111-1111-111111111111/",
+    "channelId": "msteams",
+    "from": {
+        "id": "29:1AdaLovelaceUserId",
+        "name": "Ada Lovelace"
+    },
+    "conversation": {
+        "conversationType": "personal",
+        "tenantId": "11111111-1111-1111-1111-111111111111",
+        "id": "a:1PersonalConversationId"
+    },
+    "recipient": {
+        "id": "28:00000000-0000-0000-0000-00000000b07f",
+        "name": "Converse Bot"
+    },
+    "replyToId": "1764583230000",
+    "reactionsAdded": [
+        {
+            "type": "like"
+        },
+        {
+            "type": "1f525_fire"
+        }
+    ],
+    "reactionsRemoved": [
+        {
+            "type": "heart"
+        }
+    ],
+    "channelData": {
+        "tenant": {
+            "id": "11111111-1111-1111-1111-111111111111"
+        }
+    }
+}
