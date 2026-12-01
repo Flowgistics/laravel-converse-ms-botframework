@@ -77,10 +77,22 @@ Converse::bot('support', SupportBot::class)->connection('teams');
 php artisan converse:setup teams
 ```
 
-4. Set the bot's **messaging endpoint** to the URL the setup command prints, which is `https://your-app.com/converse/{bot}/{connection}`.
-5. Enable the **Microsoft Teams** channel on the bot, add the bot to a Teams app manifest with the `personal`, `team` and `groupChat` scopes, and install the app in Teams.
+4. Set the bot's **messaging endpoint** to the URL the setup command prints, which is `https://your-app.com/converse/{bot}/{connection}`. Microsoft must be able to reach this URL, so expose your local application through a tunnel such as `herd share` or `ngrok` during development, and update the endpoint whenever the tunnel URL changes.
+5. Enable the **Microsoft Teams** channel on the bot. Bots created in the Teams Developer Portal have it enabled already.
 
 Webhooks are acknowledged right away and handled on your queue, so make sure a queue worker is running.
+
+### Installing the bot in Teams
+
+A bot only appears in Teams as part of a Teams app:
+
+1. In the [Teams Developer Portal](https://dev.teams.microsoft.com/apps), open **Apps** > **New app** and fill in its **Basic information**.
+2. Under **App features** > **Bot**, select your bot and enable the **Personal**, **Team** and **Group chat** scopes.
+3. Click **Preview in Teams**, or download the app package under **Publish** and upload it in Teams through **Apps** > **Manage your apps** > **Upload an app**.
+
+If Teams does not let you upload the app, a Teams administrator must allow custom apps through **Teams apps** > **Setup policies** > **Upload custom apps** in the Teams admin center.
+
+Users talk to the bot by sending it any message in a personal chat. In channels and group chats, they @mention the bot.
 
 ## How Teams Maps to Converse
 
@@ -158,6 +170,12 @@ Converse::directMessage('teams', $teamsUserId)->send('Your export is ready.');
 Every webhook must carry a JSON Web Token signed by the Bot Framework. The driver validates its signature against Microsoft's published signing keys, along with its issuer, audience, expiry, the channel endorsement of the key and the service URL of the activity. Requests that fail validation receive a `404` response.
 
 The driver supports the Microsoft public cloud. The Bot Framework Emulator and sovereign clouds are not supported.
+
+## Troubleshooting
+
+- **Webhooks receive a `404` response.** The request did not carry a valid Bot Framework token. Requests you send yourself always fail validation. When requests from Teams fail, make sure `app_id` matches the Microsoft App ID of the bot.
+- **The bot receives messages but never replies.** Make sure a queue worker is running and check your application log. A single tenant bot needs `tenant_id`, otherwise Microsoft rejects its access token.
+- **The bot does not respond in a channel.** Teams only delivers channel and group chat messages that @mention the bot.
 
 ## Testing
 
