@@ -34,6 +34,7 @@ Use this skill when a Laravel application with Laravel Converse needs to answer 
     'app_password' => env('TEAMS_APP_PASSWORD'),
     'tenant_id' => env('TEAMS_TENANT_ID'),
     'service_url' => env('TEAMS_SERVICE_URL'),
+    'commands' => [],
 ],
 ```
 
@@ -48,6 +49,9 @@ Use this skill when a Laravel application with Laravel Converse needs to answer 
 - mention users with `$thread->mention($user)` so Teams sends a real mention
 - cards render as Adaptive Cards; pass a hand-written card with `Card::make('Fallback')->withRaw('botframework', $adaptiveCard)`
 - `Select` and `RadioSelect` render with their own submit button and dispatch an `Action` with the chosen value
+- `$thread->sendEphemeral()` sends a targeted message in channels and group chats, and a regular message in personal chats
+- list command names under `commands` on the connection to dispatch messages that start with them to `handleCommand()`; declare them in the manifest's `commandLists` with `supportsTargetedMessages` for Teams' `/` menu
+- `getUser()`, `getChannel()` and `findChannel('Team/Channel')` only work for conversations and teams the bot has received messages from
 
 ## Rules, References, and Templates
 
@@ -63,5 +67,5 @@ Read before executing:
 ## Anti-patterns
 
 - do not build Bot Framework HTTP calls or JWT validation in the app; the driver handles authentication and verification
-- do not rely on message history, channel lookups or ephemeral messages in Teams; the Bot Framework does not offer them
+- do not rely on message history or finding users by name in Teams; the Bot Framework does not offer them
 - do not send non-image files from local storage to Teams; send images, or other files by a public HTTPS URL

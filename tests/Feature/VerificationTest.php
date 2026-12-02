@@ -195,3 +195,35 @@ it('rejects keys without a certificate', function (): void {
 
     expect($this->driver->verify(teamsRequest(botframeworkJwt())))->toBeFalse();
 });
+
+it('rejects activities from other tenants', function (array $activity): void {
+    fakeSigningKeys();
+
+    expect($this->driver->verify(teamsRequest(botframeworkJwt(), $activity)))->toBeFalse();
+})->with([
+    'other tenant' => [fn (): array => activity('personal_message', ['conversation' => ['tenantId' => '99999999-9999-9999-9999-999999999999'], 'channelData' => ['tenant' => ['id' => '99999999-9999-9999-9999-999999999999']]])],
+    'no tenant' => [function (): array {
+        $activity = activity('personal_message');
+        unset($activity['conversation']['tenantId'], $activity['channelData']);
+
+        return $activity;
+    }],
+]);
+
+it('accepts the configured tenant in any case', function (): void {
+    fakeSigningKeys();
+
+    $activity = activity('channel_mention', ['conversation' => ['tenantId' => null], 'channelData' => ['tenant' => ['id' => strtoupper(TEAMS_TENANT_ID)]]]);
+
+    expect($this->driver->verify(teamsRequest(botframeworkJwt(), $activity)))->toBeTrue();
+});
+
+it('accepts activities from every tenant without a configured tenant', function (): void {
+    config()->set('converse.connections.teams.tenant_id', null);
+    app(ConverseManager::class)->forgetInstance('teams');
+    fakeSigningKeys();
+
+    $activity = activity('personal_message', ['conversation' => ['tenantId' => '99999999-9999-9999-9999-999999999999']]);
+
+    expect(Converse::connection('teams')->verify(teamsRequest(botframeworkJwt(), $activity)))->toBeTrue();
+});

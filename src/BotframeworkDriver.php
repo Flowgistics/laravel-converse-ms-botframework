@@ -6,6 +6,7 @@ namespace Flowgistics\ConverseMsBotframework;
 
 use Carbon\CarbonImmutable;
 use Flowgistics\ConverseMsBotframework\Concerns\ConfiguresBotframeworkApp;
+use Flowgistics\ConverseMsBotframework\Concerns\ResolvesUsersAndChannels;
 use Flowgistics\ConverseMsBotframework\Concerns\VerifiesBotframeworkRequests;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Converse\Attachment;
 use Laravel\Converse\BotEvents\Action;
+use Laravel\Converse\BotEvents\Command;
 use Laravel\Converse\BotEvents\Message;
 use Laravel\Converse\BotEvents\MessageDeleted;
 use Laravel\Converse\BotEvents\MessageUpdated;
@@ -33,9 +35,13 @@ use Laravel\Converse\Contracts\Drivers\SupportsAddReactions;
 use Laravel\Converse\Contracts\Drivers\SupportsDeleteMessages;
 use Laravel\Converse\Contracts\Drivers\SupportsDownloadAttachments;
 use Laravel\Converse\Contracts\Drivers\SupportsEditMessages;
+use Laravel\Converse\Contracts\Drivers\SupportsFindChannels;
+use Laravel\Converse\Contracts\Drivers\SupportsGetChannels;
+use Laravel\Converse\Contracts\Drivers\SupportsGetUsers;
 use Laravel\Converse\Contracts\Drivers\SupportsOpenDirectMessages;
 use Laravel\Converse\Contracts\Drivers\SupportsRemoveReactions;
 use Laravel\Converse\Contracts\Drivers\SupportsSendAttachments;
+use Laravel\Converse\Contracts\Drivers\SupportsSendEphemeralMessages;
 use Laravel\Converse\Contracts\Drivers\SupportsUpdateStatuses;
 use Laravel\Converse\Contracts\Drivers\TreatsDirectMessagesAsMentions;
 use Laravel\Converse\Drivers\Concerns\RetriesRateLimits;
@@ -53,10 +59,11 @@ use Laravel\Converse\Thread;
 use Laravel\Converse\User;
 use Symfony\Component\Mime\MimeTypes;
 
-class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSetup, ReceivesWebhooks, SupportsAddReactions, SupportsDeleteMessages, SupportsDownloadAttachments, SupportsEditMessages, SupportsOpenDirectMessages, SupportsRemoveReactions, SupportsSendAttachments, SupportsUpdateStatuses, TreatsDirectMessagesAsMentions
+class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSetup, ReceivesWebhooks, SupportsAddReactions, SupportsDeleteMessages, SupportsDownloadAttachments, SupportsEditMessages, SupportsFindChannels, SupportsGetChannels, SupportsGetUsers, SupportsOpenDirectMessages, SupportsRemoveReactions, SupportsSendAttachments, SupportsSendEphemeralMessages, SupportsUpdateStatuses, TreatsDirectMessagesAsMentions
 {
     use BuildsCacheKeys;
     use ConfiguresBotframeworkApp;
+    use ResolvesUsersAndChannels;
     use RetriesRateLimits;
     use VerifiesBotframeworkRequests;
 
@@ -167,7 +174,7 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
 
     /**
      * @param  array<string, mixed>  $activity
-     * @return iterable<int, Message|Action>
+     * @return iterable<int, Message|Action|Command>
      */
     protected function messageEvents(array $activity): iterable
     {
@@ -177,8 +184,38 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
             return;
         }
 
-        yield $this->message($activity, $this->thread($activity, startsThread: true))
-            ->withEventId($this->activityId($activity));
+        $thread = $this->thread($activity, startsThread: true);
+        $text = $this->text($activity);
+        $command = Str::lower(Str::ltrim(Str::before($text, ' '), '/'));
+
+        if ($command !== '' && in_array($command, $this->commands(), true)) {
+            yield new Command(
+                thread: $thread,
+                name: $command,
+                user: $this->user((array) ($activity['from'] ?? [])),
+                text: Str::contains($text, ' ') ? Str::trim(Str::after($text, ' ')) : '',
+                eventId: $this->activityId($activity),
+                raw: $activity,
+                isDirectMessage: $this->isDirectMessage($activity),
+            );
+
+            return;
+        }
+
+        yield $this->message($activity, $thread)->withEventId($this->activityId($activity));
+    }
+
+    /**
+     * The command names, without a slash, that the app declares in its Teams app manifest.
+     *
+     * @return array<int, string>
+     */
+    protected function commands(): array
+    {
+        return array_map(
+            fn (mixed $command): string => Str::lower(Str::ltrim((string) $command, '/')),
+            array_values((array) ($this->config['commands'] ?? [])),
+        );
     }
 
     /**
@@ -432,6 +469,27 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
     {
         return $this->forThread($thread, function () use ($thread, $content): SentMessage {
             $result = $this->api('POST', $this->activitiesPath($thread), $this->activity($content), $thread);
+
+            return new SentMessage($thread, (string) ($result['id'] ?? ''), $result);
+        });
+    }
+
+    /**
+     * Teams calls these targeted messages. They only exist in channels and group chats, and expire after 24 hours.
+     *
+     * @see https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/targeted-messages
+     */
+    public function sendEphemeralMessage(Thread $thread, Card|Markdown|string $content, User $to): SentMessage
+    {
+        if ($thread->isDirectMessage()) {
+            return $this->sendMessage($thread, $content);
+        }
+
+        return $this->forThread($thread, function () use ($thread, $content, $to): SentMessage {
+            $result = $this->api('POST', $this->activitiesPath($thread).'?isTargetedActivity=true', [
+                ...$this->activity($content),
+                'recipient' => array_filter(['id' => $to->id(), 'name' => $to->name()]),
+            ], $thread);
 
             return new SentMessage($thread, (string) ($result['id'] ?? ''), $result);
         });
@@ -707,7 +765,14 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
             return;
         }
 
-        $this->cache()->put($this->conversationCacheKey($this->thread($activity)->channel()->id()), $serviceUrl, static::CONVERSATION_TTL);
+        $channel = $this->thread($activity)->channel()->id();
+        $team = data_get($activity, 'channelData.team.id');
+
+        $this->cache()->put($this->conversationCacheKey($channel), $serviceUrl, static::CONVERSATION_TTL);
+
+        if (is_string($team) && $team !== '') {
+            $this->rememberTeam($team, $channel, $serviceUrl);
+        }
 
         $user = (string) data_get($activity, 'from.id', '');
 
@@ -715,6 +780,7 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
             $this->cache()->put($this->userCacheKey($user), [
                 'service_url' => $serviceUrl,
                 'tenant_id' => (string) (data_get($activity, 'conversation.tenantId') ?? data_get($activity, 'channelData.tenant.id') ?? ''),
+                'conversation' => is_string($team) && $team !== '' ? $team : $channel,
             ], static::CONVERSATION_TTL);
         }
     }

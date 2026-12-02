@@ -6,6 +6,7 @@ use Flowgistics\ConverseMsBotframework\BotframeworkDriver;
 use Flowgistics\ConverseMsBotframework\Tests\Fixtures\GreetingHandler;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Laravel\Converse\ConverseManager;
 use Laravel\Converse\Enums\Capability;
 use Laravel\Converse\Facades\Converse;
 
@@ -37,9 +38,13 @@ it('supports the capabilities Microsoft Teams offers', function (): void {
         'delete-message',
         'download-attachment',
         'edit-message',
+        'find-channel',
+        'get-channel',
+        'get-user',
         'open-direct-message',
         'remove-reaction',
         'send-attachment',
+        'send-ephemeral-message',
         'update-status',
     ]);
 });
@@ -76,4 +81,15 @@ it('routes card submissions to the action handler', function (): void {
 
     Http::assertSent(fn (ClientRequest $request): bool => $request->url() === PERSONAL_REPLY_URL
         && $request['text'] === 'You chose token-1.');
+});
+
+it('routes configured commands to the command handler', function (): void {
+    config()->set('converse.connections.teams.commands', ['summarize']);
+    app(ConverseManager::class)->forgetInstance('teams');
+
+    $this->postJson('/converse/support/teams', activity('personal_message', ['text' => '/summarize this week']), ['Authorization' => 'Bearer '.botframeworkJwt()])
+        ->assertNoContent();
+
+    Http::assertSent(fn (ClientRequest $request): bool => $request->url() === PERSONAL_REPLY_URL
+        && $request['text'] === 'Running summarize for [this week].');
 });

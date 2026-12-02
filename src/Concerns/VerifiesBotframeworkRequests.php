@@ -48,7 +48,24 @@ trait VerifiesBotframeworkRequests
             && is_string($claims['aud'] ?? null) && in_array(Str::lower($claims['aud']), [$appId, "api://{$appId}", "api://botid-{$appId}"], true)
             && is_numeric($claims['exp'] ?? null) && $now <= (int) $claims['exp'] + static::CLOCK_SKEW
             && (! is_numeric($claims['nbf'] ?? null) || $now >= (int) $claims['nbf'] - static::CLOCK_SKEW)
-            && ($serviceUrl === '' || (is_string($claims['serviceurl'] ?? null) && static::sameServiceUrl($serviceUrl, $claims['serviceurl'])));
+            && ($serviceUrl === '' || (is_string($claims['serviceurl'] ?? null) && static::sameServiceUrl($serviceUrl, $claims['serviceurl'])))
+            && $this->fromConfiguredTenant($request);
+    }
+
+    /**
+     * A single tenant bot only accepts activities from its own tenant.
+     */
+    protected function fromConfiguredTenant(Request $request): bool
+    {
+        $tenantId = $this->token('tenant_id');
+
+        if ($tenantId === '') {
+            return true;
+        }
+
+        $activityTenantId = $request->json('conversation.tenantId') ?? $request->json('channelData.tenant.id');
+
+        return is_string($activityTenantId) && Str::lower($activityTenantId) === Str::lower($tenantId);
     }
 
     /**

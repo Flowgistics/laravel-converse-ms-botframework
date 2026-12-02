@@ -212,6 +212,28 @@ it('maps every converse emoji to a teams reaction type', function (): void {
         ->and($types)->not->toContain('thumbsdown', 'tada', 'wave', 'hundred', 'ok_hand', 'date', 'sunny');
 });
 
+it('sends ephemeral messages as targeted messages in channels', function (): void {
+    fakeBotframework();
+
+    $sent = $this->driver->sendEphemeralMessage($this->channel, 'Only you can see this.', new User('29:1AdaLovelaceUserId', 'Ada Lovelace'));
+
+    expect($sent->id())->toBe('1764583230000');
+
+    Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'POST'
+        && $request->url() === CHANNEL_ACTIVITIES.'?isTargetedActivity=true'
+        && $request['text'] === 'Only you can see this.'
+        && $request['recipient'] === ['id' => '29:1AdaLovelaceUserId', 'name' => 'Ada Lovelace']);
+});
+
+it('sends ephemeral messages in personal chats as regular messages', function (): void {
+    fakeBotframework();
+
+    $this->driver->sendEphemeralMessage($this->personal, 'Only you can see this.', new User('29:1AdaLovelaceUserId'));
+
+    Http::assertSent(fn (ClientRequest $request): bool => $request->url() === PERSONAL_ACTIVITIES
+        && ! isset($request['recipient']));
+});
+
 it('opens direct messages in the configured tenant', function (): void {
     fakeBotframework(['smba.trafficmanager.net/teams/v3/conversations' => Http::response(['id' => 'a:1NewConversationId'])]);
 

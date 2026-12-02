@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
 use Laravel\Converse\BotEvents\Action;
+use Laravel\Converse\BotEvents\Command;
 use Laravel\Converse\BotEvents\Message;
 use Laravel\Converse\BotEvents\MessageDeleted;
 use Laravel\Converse\BotEvents\MessageUpdated;
 use Laravel\Converse\BotEvents\Reaction;
+use Laravel\Converse\ConverseManager;
 use Laravel\Converse\Enums\AttachmentType;
 use Laravel\Converse\Facades\Converse;
 use Laravel\Converse\Thread;
@@ -228,3 +230,49 @@ it('only remembers secure service urls', function (): void {
 
     Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://smba.trafficmanager.net/teams/v3/conversations/'));
 });
+
+it('normalizes configured commands', function (string $text, string $arguments): void {
+    config()->set('converse.connections.teams.commands', ['Summarize', '/deploy']);
+    app(ConverseManager::class)->forgetInstance('teams');
+
+    [$command] = teamsEvents(activity('personal_message', ['text' => $text]));
+
+    expect($command)->toBeInstanceOf(Command::class)
+        ->and($command->name())->toBe(str_contains(strtolower($text), 'deploy') ? 'deploy' : 'summarize')
+        ->and($command->text())->toBe($arguments)
+        ->and($command->user()->id())->toBe('29:1AdaLovelaceUserId')
+        ->and($command->eventId())->toBe('1764583200000')
+        ->and($command->isDirectMessage())->toBeTrue()
+        ->and($command->thread()->channel()->id())->toBe('a:1PersonalConversationId');
+})->with([
+    'bare name' => ['summarize', ''],
+    'slash and arguments' => ['/summarize the last week ', 'the last week'],
+    'other case' => ['Deploy production', 'production'],
+]);
+
+it('normalizes commands that mention the bot in channels', function (): void {
+    config()->set('converse.connections.teams.commands', ['status']);
+    app(ConverseManager::class)->forgetInstance('teams');
+
+    [$command] = teamsEvents(activity('channel_mention', ['text' => '<at>Converse Bot</at> status api']));
+
+    expect($command)->toBeInstanceOf(Command::class)
+        ->and($command->name())->toBe('status')
+        ->and($command->text())->toBe('api')
+        ->and($command->isDirectMessage())->toBeFalse()
+        ->and($command->thread()->id())->toBe('1764583200000');
+});
+
+it('treats other text as messages', function (?array $commands, string $text): void {
+    config()->set('converse.connections.teams.commands', $commands);
+    app(ConverseManager::class)->forgetInstance('teams');
+
+    [$message] = teamsEvents(activity('personal_message', ['text' => $text]));
+
+    expect($message)->toBeInstanceOf(Message::class)
+        ->and($message->text())->toBe($text);
+})->with([
+    'unknown command' => [['status'], '/deploy now'],
+    'command later in the text' => [['status'], 'what is the status'],
+    'no commands configured' => [null, 'status'],
+]);

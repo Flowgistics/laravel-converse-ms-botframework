@@ -49,6 +49,7 @@ Add a connection that uses the `botframework` driver to `config/converse.php`:
         'app_password' => env('TEAMS_APP_PASSWORD'),
         'tenant_id' => env('TEAMS_TENANT_ID'),
         'service_url' => env('TEAMS_SERVICE_URL'),
+        'commands' => [],
     ],
 
 ],
@@ -58,8 +59,9 @@ Add a connection that uses the `botframework` driver to `config/converse.php`:
 | --- | --- |
 | `app_id` | The Microsoft App ID (client ID) of your bot. |
 | `app_password` | A client secret of the bot's app registration. |
-| `tenant_id` | The Directory (tenant) ID of a single tenant bot. Leave it empty for a legacy multi-tenant bot. |
+| `tenant_id` | The Directory (tenant) ID of a single tenant bot. Activities from other tenants are rejected. Leave it empty for a legacy multi-tenant bot. |
 | `service_url` | Optional. The Bot Connector URL used for conversations the bot has not heard from yet. Defaults to `https://smba.trafficmanager.net/teams/`. |
+| `commands` | Optional. The command names, without a slash, that are dispatched to your command handler. |
 
 Then add the connection to a bot in `routes/bot.php`:
 
@@ -110,7 +112,7 @@ In channels and group chats, Teams only delivers messages that @mention the bot 
 
 ## Capabilities
 
-The driver supports sending, editing and deleting messages, typing indicators, adding and removing reactions, downloading inbound attachments, sending images, opening direct messages and account linking deep links.
+The driver supports sending, editing and deleting messages, ephemeral messages, typing indicators, adding and removing reactions, downloading inbound attachments, sending images, opening direct messages, looking up users and channels, commands and account linking deep links.
 
 ```php
 $thread->send('Plain text');
@@ -124,7 +126,62 @@ $sent->addReaction(Emoji::Check);
 $thread->updateStatus();
 ```
 
-Microsoft Teams has no Bot Framework API for message history, channel lookups, user lookups by name or ephemeral messages, so the driver does not support those capabilities.
+Microsoft Teams has no Bot Framework API for message history or finding users by name, so the driver does not support those capabilities.
+
+### Ephemeral Messages
+
+In channels and group chats, ephemeral messages are sent as Teams [targeted messages](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/targeted-messages), which only the recipient can see. Teams removes them after 24 hours. In a personal chat, an ephemeral message is a regular message:
+
+```php
+$thread->sendEphemeral('Only you can see this.', $message->user());
+```
+
+### Commands
+
+List the commands of your bot on the connection:
+
+```php
+'teams' => [
+    'driver' => 'botframework',
+    // ...
+    'commands' => ['summarize', 'status'],
+],
+```
+
+A message that starts with a command, with or without a slash, is dispatched to your bot's `handleCommand()` method instead of its message handlers. The rest of the message is available through `$command->text()`. In channels and group chats, users @mention the bot before the command.
+
+To have Teams suggest the commands when users type `/`, add them to the `commandLists` of the bot in your Teams app manifest. Teams requires `supportsTargetedMessages` for these commands:
+
+```json
+"bots": [
+    {
+        "botId": "your-app-id",
+        "scopes": ["personal", "team", "groupChat"],
+        "supportsTargetedMessages": true,
+        "commandLists": [
+            {
+                "scopes": ["personal", "team", "groupChat"],
+                "triggers": ["slash"],
+                "commands": [{ "title": "summarize", "description": "Summarize the conversation" }]
+            }
+        ]
+    }
+]
+```
+
+### Users and Channels
+
+The driver may look up users and channels of the conversations and teams it has received messages from:
+
+```php
+$thread->getUser($message->user());
+
+$channel = Converse::connection('teams')->getChannel($channelId);
+$channel = Converse::connection('teams')->findChannel('Releases');
+$channel = Converse::connection('teams')->findChannel('Engineering/Releases');
+```
+
+Users include their name and sign-in name. `findChannel()` accepts a channel name, or the team and channel name when several teams have a channel with the same name. The General channel is named `General`.
 
 ### Cards
 
@@ -167,13 +224,13 @@ Converse::directMessage('teams', $teamsUserId)->send('Your export is ready.');
 
 ## Security
 
-Every webhook must carry a JSON Web Token signed by the Bot Framework. The driver validates its signature against Microsoft's published signing keys, along with its issuer, audience, expiry, the channel endorsement of the key and the service URL of the activity. Requests that fail validation receive a `404` response.
+Every webhook must carry a JSON Web Token signed by the Bot Framework. The driver validates its signature against Microsoft's published signing keys, along with its issuer, audience, expiry, the channel endorsement of the key and the service URL of the activity. When `tenant_id` is configured, activities from other tenants are rejected as well. Requests that fail validation receive a `404` response.
 
 The driver supports the Microsoft public cloud. The Bot Framework Emulator and sovereign clouds are not supported.
 
 ## Troubleshooting
 
-- **Webhooks receive a `404` response.** The request did not carry a valid Bot Framework token. Requests you send yourself always fail validation. When requests from Teams fail, make sure `app_id` matches the Microsoft App ID of the bot.
+- **Webhooks receive a `404` response.** The request did not carry a valid Bot Framework token. Requests you send yourself always fail validation. When requests from Teams fail, make sure `app_id` matches the Microsoft App ID of the bot and `tenant_id` matches the tenant you use Teams in.
 - **The bot receives messages but never replies.** Make sure a queue worker is running and check your application log. A single tenant bot needs `tenant_id`, otherwise Microsoft rejects its access token.
 - **The bot does not respond in a channel.** Teams only delivers channel and group chat messages that @mention the bot.
 
