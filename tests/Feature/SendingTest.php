@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Laravel\Converse\Cards\Actions;
 use Laravel\Converse\Cards\Button;
 use Laravel\Converse\Cards\Card;
@@ -187,10 +188,29 @@ it('adds and removes reactions', function (Emoji|string $emoji, string $type): v
         && $request->url() === PERSONAL_ACTIVITIES."/1764583230000/reactions/{$type}");
 })->with([
     'emoji case' => [Emoji::ThumbsUp, 'like'],
+    'emoji case with a unicode reaction type' => [Emoji::Party, '1f389_partypopper'],
     'shortcode' => ['eyes', '1f440_eyes'],
     'unicode' => ['❤️', 'heart'],
     'native reaction type' => ['1f525_fire', '1f525_fire'],
 ]);
+
+it('maps every converse emoji to a teams reaction type', function (): void {
+    fakeBotframework();
+
+    foreach (Emoji::cases() as $emoji) {
+        $this->driver->addReaction($this->personal, '1764583230000', $emoji);
+    }
+
+    $types = Http::recorded()
+        ->map(fn (array $pair): string => $pair[0]->url())
+        ->filter(fn (string $url): bool => str_contains($url, '/reactions/'))
+        ->map(fn (string $url): string => Str::afterLast($url, '/'))
+        ->values()
+        ->all();
+
+    expect($types)->toHaveCount(count(Emoji::cases()))
+        ->and($types)->not->toContain('thumbsdown', 'tada', 'wave', 'hundred', 'ok_hand', 'date', 'sunny');
+});
 
 it('opens direct messages in the configured tenant', function (): void {
     fakeBotframework(['smba.trafficmanager.net/teams/v3/conversations' => Http::response(['id' => 'a:1NewConversationId'])]);

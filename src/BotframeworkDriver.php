@@ -91,20 +91,57 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
     /**
      * The Teams reaction types that match a Converse emoji.
      *
+     * @see https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/teams-reactions-reference
+     *
      * @var array<string, string>
      */
     protected const array REACTIONS = [
         '👍' => 'like',
+        '👎' => 'no',
         '❤' => 'heart',
+        '😊' => 'blush',
         '😂' => 'laugh',
         '😮' => 'surprised',
         '😢' => 'sad',
         '😠' => 'angry',
+        '🤔' => 'think',
         '👀' => '1f440_eyes',
+        '🔥' => 'fire',
         '✅' => '2705_whiteheavycheckmark',
         '❌' => '274c_crossmark',
+        '❓' => '2753_blackquestionmarkornament',
+        '🎉' => '1f389_partypopper',
         '🚀' => 'launch',
-        '🤔' => 'think',
+        '⭐' => 'star',
+        '👋' => '1f44b_wavinghand',
+        '👏' => 'clap',
+        '💯' => '1f4af_hundredpointssymbol',
+        '⚠' => '26a0_warningsign',
+        '🙌' => 'handsinair',
+        '💪' => 'muscle',
+        '👌' => 'ok',
+        '📝' => '1f4dd_memo',
+        '⚙' => '2699_gear',
+        '🔧' => '1f527_wrench',
+        '🐛' => 'bug',
+        '📅' => '1f4c5_calendar',
+        '🕐' => '1f550_oneoclock',
+        '☀' => '2600_sunwithrays',
+        '🌈' => 'rainbow',
+    ];
+
+    /**
+     * Other Teams reaction types that users may react with for the same emoji.
+     *
+     * @var array<string, string>
+     */
+    protected const array REACTION_ALIASES = [
+        'yes' => '👍',
+        'smileeyes' => '😊',
+        'cwl' => '😂',
+        'cry' => '😢',
+        'hi' => '👋',
+        'clappinghands' => '👏',
     ];
 
     /**
@@ -234,7 +271,7 @@ class BotframeworkDriver extends Driver implements ProvidesDeepLinks, ProvidesSe
 
                 yield new Reaction(
                     thread: $this->thread($activity),
-                    emoji: array_search($type, static::REACTIONS, true) ?: $type,
+                    emoji: array_search($type, static::REACTIONS, true) ?: static::REACTION_ALIASES[$type] ?? $type,
                     user: $this->user((array) ($activity['from'] ?? [])),
                     messageId: isset($activity['replyToId']) ? (string) $activity['replyToId'] : null,
                     added: $added,

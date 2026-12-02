@@ -180,6 +180,12 @@ it('normalizes file and image attachments', function (): void {
         ->and($image->url())->toBe(TEAMS_SERVICE_URL.'v3/attachments/0-weu-d1-pasted/views/original');
 });
 
+it('normalizes alternative teams reaction types to their emoji', function (): void {
+    $events = teamsEvents([...activity('reaction'), 'reactionsAdded' => [['type' => 'cwl'], ['type' => 'fire'], ['type' => '1f525_fire']], 'reactionsRemoved' => []]);
+
+    expect(array_map(fn (Reaction $reaction): string => $reaction->emoji(), $events))->toBe(['😂', '🔥', '1f525_fire']);
+});
+
 it('ignores activities it does not understand', function (array $activity): void {
     expect(teamsEvents($activity))->toBe([]);
 })->with([

@@ -103,7 +103,7 @@ Users talk to the bot by sending it any message in a personal chat. In channels 
 | Team channel | A channel. Each post and its replies form a thread, and the bot replies inside it. |
 | @mention of the bot | `$message->isMention()`. The mention is removed from `$message->text()`. |
 | Card button or select | An `Action` event with the button's ID and value. |
-| Reaction | A `Reaction` event. Teams' `like`, `heart`, `laugh`, `surprised`, `sad` and `angry` arrive as emoji. |
+| Reaction | A `Reaction` event. Reactions that match a Converse `Emoji` arrive as that emoji, others as their Teams reaction ID. |
 | Edited or deleted message | `MessageUpdated` and `MessageDeleted` events. |
 
 In channels and group chats, Teams only delivers messages that @mention the bot unless the app requests the resource-specific consent permission `ChannelMessage.Read.Group` or `ChatMessage.Read.Chat` in its manifest.
